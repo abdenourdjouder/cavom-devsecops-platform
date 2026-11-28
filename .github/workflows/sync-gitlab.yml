@@ -44,5 +44,6 @@ jobs:
           git \
             -c http.extraheader="AUTHORIZATION: Basic $AUTH" \
             push \
+            --force \
             "https://gitlab.com/${GITLAB_REPOSITORY}.git" \
             HEAD:refs/heads/main
