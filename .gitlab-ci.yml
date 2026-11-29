@@ -28,3 +28,24 @@ test:frontend:
 
 test:backend:
   extends: .backend-test
+
+
+test-kubernetes-access:
+  stage: test
+  image:
+    name: bitnami/kubectl:latest
+    entrypoint: [""]
+  script:
+    - echo "Checking GitLab Agent connection..."
+    - kubectl config get-contexts
+    - kubectl config use-context abdenourdjouder/cavom-devsecops-platform:cavom-local
+
+    - echo "Checking frontend permissions..."
+    - kubectl auth can-i get deployments -n cavom-frontend | grep -qx yes
+    - kubectl get deployments -n cavom-frontend
+
+    - echo "Checking backend permissions..."
+    - kubectl auth can-i get deployments -n cavom-backend | grep -qx yes
+    - kubectl get deployments -n cavom-backend
+
+    - echo "GitLab Agent Kubernetes access validated!"
