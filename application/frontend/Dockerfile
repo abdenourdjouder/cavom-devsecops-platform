@@ -5,7 +5,7 @@ RUN npm install --ignore-scripts --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-FROM nginx:1.27.3-alpine3.21
+FROM nginx:1.30.8-alpine3.24
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /workspace/dist /usr/share/nginx/html
 RUN chown -R nginx:nginx /usr/share/nginx/html /var/cache/nginx /var/run
