@@ -7,7 +7,7 @@ stages:
   - validate
   - build
   - test
-  - qualitys
+  - quality
 
 workflow:
   rules:
