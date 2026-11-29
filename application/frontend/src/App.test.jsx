@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
-import App from '../App';
+import App from './App';
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn()
