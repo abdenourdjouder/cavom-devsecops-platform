@@ -1,0 +1,19 @@
+community:
+  enabled: true
+  buildNumber: "26.9.0.129388"
+
+jdbcOverwrite:
+  enabled: true
+  jdbcUrl: "jdbc:postgresql://sonarqube-postgresql.sonarqube.svc.cluster.local:5432/sonarqube"
+  jdbcUsername: "sonarqube"
+  jdbcSecretName: "sonarqube-db"
+  jdbcSecretPasswordKey: "jdbc-password"
+
+monitoringPasscodeSecretName: "sonarqube-monitoring"
+monitoringPasscodeSecretKey: "passcode"
+
+persistence:
+  enabled: false
+
+mcp:
+  enabled: false

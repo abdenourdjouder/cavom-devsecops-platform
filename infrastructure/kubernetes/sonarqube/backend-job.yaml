@@ -1,0 +1,77 @@
+
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: sonar-backend-
+  namespace: sonarqube
+  labels:
+    app: sonar-backend
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 300
+  template:
+    metadata:
+      labels:
+        app: sonar-backend
+    spec:
+      restartPolicy: Never
+      volumes:
+        - name: workspace
+          emptyDir: {}
+
+      initContainers:
+        - name: git-clone
+          image: alpine/git:2.47.2
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              cat > /tmp/askpass.sh <<'EOF'
+              #!/bin/sh
+              case "$1" in
+                *Username*) echo "gitlab-ci-token" ;;
+                *Password*) echo "$CI_JOB_TOKEN" ;;
+              esac
+              EOF
+              chmod 700 /tmp/askpass.sh
+              export GIT_ASKPASS=/tmp/askpass.sh
+              export GIT_TERMINAL_PROMPT=0
+              git clone "https://gitlab.com/${CI_PROJECT_PATH}.git" /workspace
+              cd /workspace
+              git checkout "$CI_COMMIT_SHA"
+              rm -rf .git
+          env:
+            - name: CI_JOB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: sonarqube-ci-backend
+                  key: CI_JOB_TOKEN
+            - name: CI_PROJECT_PATH
+              value: "__CI_PROJECT_PATH__"
+            - name: CI_COMMIT_SHA
+              value: "__CI_COMMIT_SHA__"
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+
+      containers:
+        - name: maven-sonar
+          image: maven:3.9.9-eclipse-temurin-17
+          workingDir: /workspace/application/backend
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              mvn -B clean verify \
+                org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751:sonar \
+                -Dsonar.projectKey=cavom-backend \
+                -Dsonar.host.url=http://sonarqube-sonarqube.sonarqube.svc.cluster.local:9000
+          env:
+            - name: SONAR_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: sonarqube-ci-backend
+                  key: SONAR_TOKEN
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace

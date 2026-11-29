@@ -7,6 +7,7 @@ stages:
   - validate
   - build
   - test
+  - qualitys
 
 workflow:
   rules:
@@ -107,3 +108,20 @@ trivy-frontend:
     TRIVY_AUTH_URL: "$CI_REGISTRY"
   script:
     - trivy image --exit-code 0 --severity HIGH,CRITICAL --format table "$CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA"
+
+sonarqube-backend:
+  stage: quality
+  image:
+    name: bitnami/kubectl:latest
+    entrypoint: [""]
+  variables:
+    GIT_STRATEGY: fetch
+  script:
+    - echo "Connecting to Kubernetes through GitLab Agent..."
+    - kubectl config use-context abdenourdjouder/cavom-devsecops-platform:cavom-local
+    - kubectl auth can-i create jobs -n sonarqube | grep -qx yes
+    - kubectl auth can-i create secrets -n sonarqube | grep -qx yes
+    - echo "Launching Backend SonarQube analysis..."
+    - sh infrastructure/kubernetes/sonarqube/scripts/run-backend.sh
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
