@@ -1,0 +1,13 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cavom-deployer-binding
+  namespace: cavom-backend
+subjects:
+  - kind: ServiceAccount
+    name: cavom-local-agent
+    namespace: gitlab-agent-cavom-local
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cavom-deployer
