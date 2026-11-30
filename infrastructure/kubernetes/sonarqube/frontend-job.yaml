@@ -1,0 +1,89 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: sonar-frontend-
+  namespace: sonarqube
+  labels:
+    app: sonar-frontend
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 300
+  template:
+    metadata:
+      labels:
+        app: sonar-frontend
+    spec:
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch    
+      restartPolicy: Never
+      volumes:
+        - name: workspace
+          emptyDir: {}
+
+      initContainers:
+        # 1. Clone the exact GitLab commit
+        - name: git-clone
+          image: alpine/git:2.47.2
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              cat > /tmp/askpass.sh <<'EOF'
+              #!/bin/sh
+              case "$1" in
+                *Username*) echo "gitlab-ci-token" ;;
+                *Password*) echo "$CI_JOB_TOKEN" ;;
+              esac
+              EOF
+              chmod 700 /tmp/askpass.sh
+              export GIT_ASKPASS=/tmp/askpass.sh
+              export GIT_TERMINAL_PROMPT=0
+              git clone "https://gitlab.com/${CI_PROJECT_PATH}.git" /workspace
+              cd /workspace
+              git checkout "$CI_COMMIT_SHA"
+          env:
+            - name: CI_JOB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: sonarqube-ci-frontend
+                  key: CI_JOB_TOKEN
+            - name: CI_PROJECT_PATH
+              value: "__CI_PROJECT_PATH__"
+            - name: CI_COMMIT_SHA
+              value: "__CI_COMMIT_SHA__"
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+
+        # 2. Install, test and build React
+        - name: frontend-build-test
+          image: node:22.12.0-alpine3.21
+          workingDir: /workspace/application/frontend
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              npm install --ignore-scripts --no-audit --no-fund
+              npm test
+              npm run build
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+
+      # 3. Run SonarScanner
+      containers:
+        - name: sonar-scanner
+          image: sonarsource/sonar-scanner-cli:12.5.0.4351_8.5.0
+          workingDir: /workspace/application/frontend
+          args:
+            - "-Dsonar.host.url=http://sonarqube-sonarqube.sonarqube.svc.cluster.local:9000"
+          env:
+            - name: SONAR_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: sonarqube-ci-frontend
+                  key: SONAR_TOKEN
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace

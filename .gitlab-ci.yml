@@ -125,3 +125,18 @@ sonarqube-backend:
     - sh infrastructure/kubernetes/sonarqube/scripts/run-backend.sh
   rules:
     - if: '$CI_COMMIT_BRANCH'
+
+sonarqube-frontend:
+  stage: quality
+  image:
+    name: bitnami/kubectl:latest
+    entrypoint: [""]
+  script:
+    - echo "Connecting to Kubernetes through GitLab Agent..."
+    - kubectl config use-context abdenourdjouder/cavom-devsecops-platform:cavom-local
+    - kubectl auth can-i create jobs -n sonarqube | grep -qx yes
+    - kubectl auth can-i create secrets -n sonarqube | grep -qx yes
+    - echo "Launching Frontend SonarQube analysis..."
+    - sh infrastructure/kubernetes/sonarqube/scripts/run-frontend.sh
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
